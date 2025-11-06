@@ -1,23 +1,59 @@
-# Replicache Todo App
+# Simple Offline-First Todo App
 
-An offline-first todo application built with Next.js, Supabase, and Replicache.
+An offline-first todo application built with Next.js, Supabase, and IndexedDB. Features instant UI updates with background synchronization.
 
 ## Features
 
 - ✅ User authentication via Supabase (email/password)
-- ✅ Offline-first with instant UI updates using Replicache
-- ✅ Real-time sync between clients
+- ✅ Offline-first with instant UI updates using IndexedDB
+- ✅ Real-time sync between clients via Supabase Realtime
+- ✅ Optimistic UI with visual sync status indicators
+- ✅ Background sync with retry logic
 - ✅ Row Level Security (RLS) for data protection
 - ✅ Modern UI with TailwindCSS and shadcn/ui
-- ✅ PWA-ready structure
+- ✅ Works completely offline with queued sync
 
 ## Tech Stack
 
 - **Frontend**: Next.js 14+ (App Router), TypeScript, TailwindCSS
 - **UI Components**: shadcn/ui, Radix UI
 - **Backend**: Supabase PostgreSQL with RLS
-- **Sync Engine**: Replicache (now open source!)
+- **Local Storage**: IndexedDB via idb-keyval
+- **Real-time**: Supabase Realtime API
 - **Styling**: TailwindCSS with custom design system
+
+## Sync Architecture
+
+### Local Cache with IndexedDB
+
+- **Lightweight Storage**: Uses `idb-keyval` for fast IndexedDB operations
+- **Instant Read/Write**: All UI operations are immediate from local cache
+- **Persistence**: Data survives browser refreshes and offline periods
+
+### Optimistic UI
+
+- **Immediate Feedback**: UI updates instantly when users create/edit/delete items
+- **Visual Indicators**: Shows sync status (pending changes, online/offline state)
+- **No Waiting**: Never wait for network responses
+
+### Background Sync
+
+- **Automatic Queue**: Changes are queued for background sync
+- **Debounced Updates**: Prevents server spam with intelligent queuing
+- **Retry Logic**: Failed syncs are retried with exponential backoff
+- **Connection Monitoring**: Sync resumes when connectivity is restored
+
+### Real-time Updates
+
+- **Supabase Realtime**: Subscribes to database changes
+- **Conflict Resolution**: Server changes are merged intelligently
+- **No Duplicate Sync**: Avoids syncing back changes from the same client
+
+### Authentication
+
+- **Supabase Auth**: Email/password authentication
+- **JWT Sessions**: Secure session management
+- **Protected Data**: All operations are user-scoped with RLS
 
 ## Getting Started
 
@@ -64,33 +100,33 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## How It Works
 
-### Authentication Flow
+### Data Flow
 
-1. Users sign up/login via Supabase Auth
-2. JWT tokens are stored and used for API requests
-3. API routes validate tokens before processing
+1. **User Action** → Immediate update to IndexedDB cache
+2. **UI Update** → UI reflects change instantly (0ms delay)
+3. **Background Sync** → Change queued for server sync
+4. **Server Update** → Change persisted to Supabase
+5. **Real-time Broadcast** → Other clients receive update
 
-### Replicache Sync
+### Offline Experience
 
-1. **Pull Endpoint**: Fetches changes since last sync
-2. **Push Endpoint**: Applies client mutations to database
-3. **Client-Side**: Optimistic updates with background sync
+- **Offline Creation**: Create todos normally, they're stored locally
+- **Offline Edits**: Edit existing todos, changes saved locally
+- **Sync Queue**: All changes queued until connection restored
+- **Visual Feedback**: See "Pending" indicators for unsynced changes
 
-### Offline-First Design
+### Online Experience
 
-- All changes are instantly reflected in the UI
-- IndexedDB stores data locally
-- Automatic sync when connection is restored
-- Conflict resolution handled by Replicache
+- **Instant UI**: Same 0ms delay as offline
+- **Background Sync**: Changes sync automatically in background
+- **Real-time Updates**: See changes from other users instantly
+- **Conflict Resolution**: Server changes merge intelligently
 
 ## Project Structure
 
 ```
 ├── app/
-│   ├── api/
-│   │   ├── replicache-pull/    # Sync pull endpoint
-│   │   └── replicache-push/    # Sync push endpoint
-│   ├── dashboard/              # Main todo dashboard
+│   ├── dashboard/              # Main todo dashboard with sync status
 │   ├── login/                  # Login page
 │   ├── register/               # Registration page
 │   ├── layout.tsx              # Root layout
@@ -98,14 +134,36 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 ├── components/
 │   └── ui/                     # shadcn/ui components
 ├── lib/
-│   ├── mutators.ts             # Replicache mutators
-│   ├── replicache-client.ts    # Replicache client setup
+│   ├── cache.ts                # IndexedDB cache management
+│   ├── sync-service.ts         # Background sync and Realtime
 │   ├── supabase.ts             # Supabase client configuration
 │   └── utils.ts                # Utility functions
-├── migrations.sql              # Database schema
+├── migrations.sql              # Database schema with RLS
 ├── .env.example                # Environment variables template
 └── README.md                   # This file
 ```
+
+## Sync Features
+
+### Visual Sync Status
+
+- **Green Indicator**: Online and synced
+- **Yellow Indicator**: Syncing in progress
+- **Red Indicator**: Offline
+- **"Pending" Badge**: Shows unsynced changes
+
+### Retry Mechanism
+
+- **Automatic Retry**: Failed syncs are retried automatically
+- **Exponential Backoff**: 1s, 2s, 4s delay between retries
+- **Manual Retry**: User can manually trigger retry when offline
+- **Persistent Queue**: Changes survive browser refreshes
+
+### Real-time Updates
+
+- **Live Updates**: Changes from other users appear instantly
+- **Smart Merging**: Intelligently merges server changes with local state
+- **No Echo**: Changes from same client don't trigger redundant updates
 
 ## Environment Variables
 
@@ -136,6 +194,15 @@ npm start
 npm run lint
 ```
 
+## Testing Offline Functionality
+
+1. **Create todos online** - They sync to server
+2. **Go offline** - Toggle offline mode in browser dev tools
+3. **Create/edit/delete todos** - They save locally instantly
+4. **Check "Pending" badges** - Shows unsynced changes
+5. **Go online** - Changes sync automatically
+6. **Check other tabs** - Real-time updates appear
+
 ## Deployment
 
 ### Vercel (Recommended)
@@ -152,9 +219,17 @@ The app can be deployed to any platform that supports Next.js.
 ## Security
 
 - ✅ Row Level Security (RLS) enabled on all tables
-- ✅ JWT authentication for API routes
+- ✅ JWT authentication for secure API access
 - ✅ Environment variables for sensitive data
 - ✅ Input validation and sanitization
+- ✅ User-scoped data with no cross-tenant access
+
+## Performance
+
+- **0ms UI Delay**: All UI operations are instant from local cache
+- **Background Sync**: Non-blocking network operations
+- **Efficient Storage**: IndexedDB optimized for frequent reads/writes
+- **Smart Polling**: Minimal server polling with real-time updates
 
 ## Contributing
 
