@@ -26,12 +26,16 @@ export default function DashboardPage() {
   const rep = useReplicache(user?.id)
   const todos = useReplicacheSubscribe(
     rep,
-    async (tx) => {
-      const result = await tx.scan({ prefix: 'todo/' }).entries()
+    async (client) => {
+      if (!client) return []
+      const result = await client.query(async (tx: any) => {
+        const items = await tx.scan({ prefix: 'todo/' }).entries()
+        return items
+          .filter(([, todo]: [string, Todo]) => !todo.deleted)
+          .map(([key, todo]: [string, Todo]) => todo)
+          .sort((a: Todo, b: Todo) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+      })
       return result
-        .filter(([, todo]: [string, Todo]) => !todo.deleted)
-        .map(([key, todo]: [string, Todo]) => todo)
-        .sort((a: Todo, b: Todo) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
     },
     []
   )

@@ -25,7 +25,7 @@ export const useReplicache = (userId: string | undefined) => {
 
     const r = new Replicache({
       name: `replicache-${userId}`,
-      licenseKey: 'free', // Replicache is now open source
+      licenseKey: 'lro_placeholder', // Placeholder for open source version
       mutators,
       pushURL: '/api/replicache-push',
       pullURL: '/api/replicache-pull',

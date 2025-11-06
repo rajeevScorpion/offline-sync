@@ -1,4 +1,6 @@
 import { createClient } from '@supabase/supabase-js'
+import { createRouteHandlerClient } from '@supabase/auth-helpers-nextjs'
+import { cookies } from 'next/headers'
 import { NextRequest, NextResponse } from 'next/server'
 
 const supabase = createClient(
@@ -11,14 +13,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json()
     const { clientID, cookie, lastMutationID = 0 } = body
 
-    // Get auth token from request headers
-    const authHeader = req.headers.get('authorization')
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
-    }
-
-    const token = authHeader.split(' ')[1]
-    const { data: { user }, error: authError } = await supabase.auth.getUser(token)
+    // Get user from cookies
+    const supabaseRouteHandler = createRouteHandlerClient({ cookies })
+    const { data: { user }, error: authError } = await supabaseRouteHandler.auth.getUser()
 
     if (authError || !user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
