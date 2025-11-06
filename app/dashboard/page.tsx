@@ -29,13 +29,19 @@ export default function DashboardPage() {
     async (client) => {
       if (!client) return []
       const result = await client.query(async (tx: any) => {
-        const items = await tx.scan({ prefix: 'todo/' }).entries()
-        return items
-          .filter(([, todo]: [string, Todo]) => !todo.deleted)
-          .map(([key, todo]: [string, Todo]) => todo)
-          .sort((a: Todo, b: Todo) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        try {
+          const items = await tx.scan({ prefix: 'todo/' }).entries()
+          if (!Array.isArray(items)) return []
+          return items
+            .filter(([, todo]: [string, Todo]) => todo && !todo.deleted)
+            .map(([key, todo]: [string, Todo]) => todo)
+            .sort((a: Todo, b: Todo) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        } catch (error) {
+          console.error('Error querying todos:', error)
+          return []
+        }
       })
-      return result
+      return Array.isArray(result) ? result : []
     },
     []
   )
