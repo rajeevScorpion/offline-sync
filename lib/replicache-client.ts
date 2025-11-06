@@ -7,16 +7,15 @@ import { mutators } from './mutators'
 
 export type ReplicacheClient = Replicache<typeof mutators>
 
-let replicache: ReplicacheClient | null = null
-
 export const useReplicache = (userId: string | undefined) => {
   const [rep, setRep] = useState<ReplicacheClient | null>(null)
 
   useEffect(() => {
-    if (!userId) return
-
-    if (replicache) {
-      setRep(replicache)
+    if (!userId) {
+      if (rep) {
+        rep.close()
+        setRep(null)
+      }
       return
     }
 
@@ -29,7 +28,6 @@ export const useReplicache = (userId: string | undefined) => {
       logLevel: ExperimentalLogLevels.debug,
     })
 
-    replicache = r
     setRep(r)
 
     return () => {
@@ -42,8 +40,9 @@ export const useReplicache = (userId: string | undefined) => {
 
 export const useReplicacheSubscribe = <T = any>(
   rep: ReplicacheClient | null,
-  query: string,
+  query: (tx: any) => Promise<T>,
   defaultVal?: T
 ) => {
+  if (!rep) return defaultVal || []
   return useSubscribe(rep, query, defaultVal)
 }
