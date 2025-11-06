@@ -1,7 +1,6 @@
 'use client'
 
 import { Replicache } from 'replicache'
-import { useSubscribe } from 'replicache-react'
 import { useEffect, useState } from 'react'
 import { mutators } from './mutators'
 
@@ -42,6 +41,35 @@ export const useReplicacheSubscribe = <T = any>(
   query: (tx: any) => Promise<T>,
   defaultVal?: T
 ) => {
-  if (!rep) return defaultVal || []
-  return useSubscribe(rep, query, defaultVal)
+  const [data, setData] = useState<T>(defaultVal as T)
+
+  useEffect(() => {
+    if (!rep) {
+      setData(defaultVal as T)
+      return
+    }
+
+    const fetchData = async () => {
+      try {
+        const result = await query(rep)
+        setData(result)
+      } catch (error) {
+        console.error('Error fetching data:', error)
+        setData(defaultVal as T)
+      }
+    }
+
+    fetchData()
+
+    // Listen for changes and refetch
+    const unsubscribe = rep.subscribe(() => {
+      fetchData()
+    })
+
+    return () => {
+      unsubscribe?.()
+    }
+  }, [rep, query, defaultVal])
+
+  return data
 }
