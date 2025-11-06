@@ -68,7 +68,7 @@ export const useReplicacheSubscribe = <T = any>(
     // Set up polling to refetch data periodically
     const interval = setInterval(() => {
       fetchData()
-    }, 1000) // Refetch every second
+    }, 5000) // Refetch every 5 seconds to reduce load
 
     return () => {
       clearInterval(interval)
