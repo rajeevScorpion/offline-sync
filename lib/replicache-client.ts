@@ -1,6 +1,6 @@
 'use client'
 
-import { Replicache, ExperimentalLogLevels } from 'replicache'
+import { Replicache } from 'replicache'
 import { useSubscribe } from 'replicache-react'
 import { useEffect, useState } from 'react'
 import { mutators } from './mutators'
@@ -25,7 +25,6 @@ export const useReplicache = (userId: string | undefined) => {
       mutators,
       pushURL: '/api/replicache-push',
       pullURL: '/api/replicache-pull',
-      logLevel: ExperimentalLogLevels.debug,
     })
 
     setRep(r)
