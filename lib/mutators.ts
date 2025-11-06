@@ -3,7 +3,7 @@ import { Replicache } from 'replicache'
 export type M = typeof mutators
 
 export const mutators = {
-  async createTodo(tx: Replicache.MutateTransaction, todo: {
+  async createTodo(tx: any, todo: {
     id: string
     title: string
     completed: boolean
@@ -15,7 +15,7 @@ export const mutators = {
     })
   },
 
-  async updateTodo(tx: Replicache.MutateTransaction, todo: {
+  async updateTodo(tx: any, todo: {
     id: string
     title?: string
     completed?: boolean
@@ -30,7 +30,7 @@ export const mutators = {
     })
   },
 
-  async deleteTodo(tx: Replicache.MutateTransaction, id: string) {
+  async deleteTodo(tx: any, id: string) {
     const existing = await tx.get(`todo/${id}`)
     if (!existing) return
 

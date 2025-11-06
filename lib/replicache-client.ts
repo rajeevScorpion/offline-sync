@@ -1,18 +1,23 @@
 'use client'
 
 import { Replicache } from 'replicache'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { mutators } from './mutators'
 
 export type ReplicacheClient = Replicache<typeof mutators>
 
 export const useReplicache = (userId: string | undefined) => {
   const [rep, setRep] = useState<ReplicacheClient | null>(null)
+  const repRef = useRef(rep)
+
+  useEffect(() => {
+    repRef.current = rep
+  }, [rep])
 
   useEffect(() => {
     if (!userId) {
-      if (rep) {
-        rep.close()
+      if (repRef.current) {
+        repRef.current.close()
         setRep(null)
       }
       return
@@ -20,7 +25,7 @@ export const useReplicache = (userId: string | undefined) => {
 
     const r = new Replicache({
       name: `replicache-${userId}`,
-      license: undefined, // Replicache is now open source, no license needed
+      licenseKey: 'free', // Replicache is now open source
       mutators,
       pushURL: '/api/replicache-push',
       pullURL: '/api/replicache-pull',
@@ -61,13 +66,13 @@ export const useReplicacheSubscribe = <T = any>(
 
     fetchData()
 
-    // Listen for changes and refetch
-    const unsubscribe = rep.subscribe(() => {
+    // Set up polling to refetch data periodically
+    const interval = setInterval(() => {
       fetchData()
-    })
+    }, 1000) // Refetch every second
 
     return () => {
-      unsubscribe?.()
+      clearInterval(interval)
     }
   }, [rep, query, defaultVal])
 

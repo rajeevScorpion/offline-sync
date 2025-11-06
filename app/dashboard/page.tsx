@@ -29,9 +29,9 @@ export default function DashboardPage() {
     async (tx) => {
       const result = await tx.scan({ prefix: 'todo/' }).entries()
       return result
-        .filter(([, todo]) => !todo.deleted)
-        .map(([key, todo]) => todo)
-        .sort((a, b) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
+        .filter(([, todo]: [string, Todo]) => !todo.deleted)
+        .map(([key, todo]: [string, Todo]) => todo)
+        .sort((a: Todo, b: Todo) => new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime())
     },
     []
   )
